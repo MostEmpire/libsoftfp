@@ -101,15 +101,19 @@ int __clzsi2(unsigned int x)
  * The mirror of the above and the same shape, except that each step tests the
  * bits at the bottom of `x'.
  *
- * Zero returns 31, not 32: the final step subtracts the low bit rather than
- * testing it, so a value that is zero all the way down misses the last
- * increment. Like the above, GCC only calls this for a value it has proved
- * non-zero.
+ * Zero returns 32, the same as `__clzsi2': the search itself would end on
+ * 31 for it, because the final step subtracts the low bit rather than
+ * testing it, so zero is answered before the search starts. GCC only calls
+ * this for a value it has proved non-zero; the check is for direct callers.
  */
 int __ctzsi2(unsigned int x)
 {
 	int n;
 	int nByte;
+
+	if (x == 0) {
+		return 32;
+	}
 
 	if (x & 0xffff) {
 		n = 1;
@@ -146,21 +150,23 @@ int __ctzsi2(unsigned int x)
  * Find the position of the least significant set bit, counting from one, or
  * zero if there is none.
  *
- * The high half of the argument is never looked at, although `__ffsdi2'
- * takes a 64-bit value: only the low word is read. A value whose low 32 bits
- * are clear and whose high bits are set is reported as having no set bit.
- * Telink's library behaves the same way. The declaration keeps the 64-bit
- * parameter so the ABI is right and the omission is visible in the body.
+ * The whole 64-bit value counts: the low word is searched first, and only
+ * when it is clear does the answer come from the high word, 32 places up.
  */
 int __ffsdi2(long long x)
 {
 	unsigned int lo = (unsigned int)x;
+	unsigned int hi = (unsigned int)((unsigned long long)x >> 32);
 
-	if (lo == 0) {
-		return 0;
+	if (lo != 0) {
+		return __ctzsi2(lo) + 1;
 	}
 
-	return __ctzsi2(lo) + 1;
+	if (hi != 0) {
+		return __ctzsi2(hi) + 33;
+	}
+
+	return 0;
 }
 
 /*

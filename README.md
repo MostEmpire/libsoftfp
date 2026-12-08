@@ -69,14 +69,9 @@ that differs from other runtimes.
   overflow path can only produce zero. A negative value of magnitude one or
   more returns `0xffffffff`. The `df` and `di` variants behave the same way
   (soft-fp's `FP_TO_INT`).
-- **`__clzsi2(0)` is 32 and `__ctzsi2(0)` is 31.** The difference comes from
-  the last step of the trailing-zero count, which subtracts the low bit
-  instead of testing it. GCC only calls these for operands it has proved
-  non-zero, so compiled code never reaches either answer, but a direct call
-  can.
-- **`__ffsdi2` ignores the high half of its 64-bit argument**, as Telink's
-  library does. The declaration keeps the 64-bit parameter so that the
-  omission shows in the body.
+- **`__clzsi2(0)` and `__ctzsi2(0)` are both 32.** GCC only calls these for
+  operands it has proved non-zero, so compiled code never reaches that
+  answer; it is there for direct calls.
 - **The invalid-operation NaN is `0x7fffffff`** (all fraction bits set,
   sign 0), not `0x7fc00000`. When two NaNs meet, the result is that NaN if
   either is quiet. Otherwise it is the first operand's payload and sign.
@@ -88,8 +83,10 @@ that differs from other runtimes.
 `dbl2stri()` differs from the one in Telink's `libsoft-fp.a`. Telink's
 version stores its rounding constants with the high word first but adds
 them low word first, so it does not round and prints wrong digits at small
-precisions. The version here rounds correctly. Every other routine returns
-the same results as Telink's.
+precisions. The version here rounds correctly. Telink's `__ffsdi2` ignores
+the high half of its argument and its `__ctzsi2(0)` is 31; the versions
+here read all 64 bits and return 32. Every other routine returns the same
+results as Telink's.
 
 ## Conventions
 
@@ -129,5 +126,5 @@ distributed under any terms, as with GCC's own runtime.
 - `factory-original` — the code as the outlet firmware's factory-original
   build uses it (tag `exact-1.0`). It is not changed in ways that change the
   generated code.
-- `master` — the maintained version, where the issues in `ISSUES.md`
-  get fixed. At present it is the same code.
+- `master` — the maintained version: the defects `factory-original` keeps
+  are fixed here.
